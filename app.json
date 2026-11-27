@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Ping",
+    "slug": "ping-chat",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "splash": { "backgroundColor": "#F6F7FB" },
+    "assetBundlePatterns": ["**/*"]
+  }
+}
