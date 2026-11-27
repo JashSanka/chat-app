@@ -1,0 +1,8 @@
+import React from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { colors } from '../theme/colors';
+export default function MessageBubble({ message }) {
+  const own = message.sender === 'me';
+  return <View style={[styles.row, own ? styles.own : styles.theirs]}><View style={[styles.bubble, own ? styles.outgoing : styles.incoming]}><Text style={[styles.text, own && styles.white]}>{message.text}</Text><Text style={[styles.time, own && styles.timeOwn]}>{new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</Text></View></View>;
+}
+const styles = StyleSheet.create({ row: { width: '100%', marginVertical: 4, flexDirection: 'row' }, own: { justifyContent: 'flex-end' }, theirs: { justifyContent: 'flex-start' }, bubble: { maxWidth: '82%', borderRadius: 18, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 7 }, outgoing: { backgroundColor: colors.outgoing, borderBottomRightRadius: 5 }, incoming: { backgroundColor: colors.incoming, borderBottomLeftRadius: 5 }, text: { color: colors.text, fontSize: 15, lineHeight: 21 }, white: { color: colors.white }, time: { color: colors.muted, fontSize: 10, alignSelf: 'flex-end', marginTop: 4 }, timeOwn: { color: '#DDD8FF' } });
