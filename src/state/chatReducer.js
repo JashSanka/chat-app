@@ -1,4 +1,4 @@
-export const initialChatState = { chats: [], ready: false };
+export const initialChatState = { chats: [], ready: false, typingByChat: {} };
 
 export function chatReducer(state, action) {
   switch (action.type) {
@@ -35,6 +35,10 @@ export function chatReducer(state, action) {
           return { ...chat, messages, updatedAt: latest?.createdAt || chat.updatedAt };
         }),
       };
+    case 'typing-change': {
+      const pending = Math.max(0, (state.typingByChat[action.chatId] || 0) + action.delta);
+      return { ...state, typingByChat: { ...state.typingByChat, [action.chatId]: pending } };
+    }
     default:
       return state;
   }

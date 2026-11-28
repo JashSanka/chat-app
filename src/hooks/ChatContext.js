@@ -30,12 +30,14 @@ export function ChatProvider({ children }) {
     if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: normalizedText, createdAt: new Date().toISOString() };
     dispatch({ type: 'append-message', chatId: id, message });
+    dispatch({ type: 'typing-change', chatId: id, delta: 1 });
     const replies = ['That sounds great!', 'Haha, absolutely 😊', 'I was just thinking the same thing!'];
     setTimeout(() => {
+      dispatch({ type: 'typing-change', chatId: id, delta: -1 });
       const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString() };
       dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: false });
     }, 1800);
     return true;
   };
-  return <ChatContext.Provider value={{ chats, ready, markRead, clearActiveChat, deleteMessage, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
+  return <ChatContext.Provider value={{ chats, ready, typingByChat: state.typingByChat, markRead, clearActiveChat, deleteMessage, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
 }
