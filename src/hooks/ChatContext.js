@@ -1,15 +1,15 @@
 import React, { createContext, useEffect, useReducer, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { mockChats } from '../data/mockChats';
 import { chatReducer, initialChatState } from '../state/chatReducer';
-const STORAGE_KEY = '@ping/chats-v1';
+import { loadChats, saveChats } from '../storage/chatStorage';
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
   const [activeChatId, setActiveChatId] = useState(null);
+  const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const { chats, ready } = state;
-  useEffect(() => { let active = true; AsyncStorage.getItem(STORAGE_KEY).then((raw) => { if (!active) return; if (raw) dispatch({ type: 'hydrate', chats: JSON.parse(raw) }); else dispatch({ type: 'ready' }); }).catch(() => { if (active) dispatch({ type: 'ready' }); }); return () => { active = false; }; }, []);
-  useEffect(() => { if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(chats)).catch(() => {}); }, [chats, ready]);
+  useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'missing'); }); return () => { active = false; }; }, []);
+  useEffect(() => { if (ready && persistenceEnabled) saveChats(chats); }, [chats, ready, persistenceEnabled]);
   const markRead = (id) => { setActiveChatId(id); dispatch({ type: 'mark-read', chatId: id }); };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);

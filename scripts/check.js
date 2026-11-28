@@ -14,7 +14,8 @@ if (!pkg.dependencies['@react-navigation/native'] || !pkg.dependencies['@react-n
 const navigator = fs.readFileSync('src/navigation/AppNavigator.js', 'utf8');
 const chatScreen = fs.readFileSync('src/screens/ChatScreen.js', 'utf8');
 const chatState = fs.readFileSync('src/hooks/ChatContext.js', 'utf8');
+const chatStorage = fs.readFileSync('src/storage/chatStorage.js', 'utf8');
 if (!navigator.includes("name=\"Conversation\"") || !navigator.includes("name=\"Chats\"")) throw new Error('Core navigation routes are missing');
 if (!chatScreen.includes('MessageInput') || !chatScreen.includes('MessageBubble')) throw new Error('Conversation UI flow is incomplete');
-if (!chatState.includes('AsyncStorage') || !chatState.includes('sendMessage')) throw new Error('Local chat persistence and sending are missing');
+if (!chatStorage.includes('AsyncStorage') || !chatState.includes('sendMessage')) throw new Error('Local chat persistence and sending are missing');
 console.log('Core UI flow checks passed.');
