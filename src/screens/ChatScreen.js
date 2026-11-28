@@ -4,12 +4,12 @@ import Avatar from '../components/Avatar';
 import MessageBubble from '../components/MessageBubble';
 import MessageInput from '../components/MessageInput';
 import useChats from '../hooks/useChats';
+import useMessages from '../hooks/useMessages';
 import { colors } from '../theme/colors';
 export default function ChatScreen({ route, navigation }) {
   const { chatId, name = 'Conversation' } = route.params || {};
-  const { chats, markRead, sendMessage } = useChats();
-  const chat = chats.find((item) => item.id === chatId);
-  const messages = chat?.messages || [];
+  const { markRead } = useChats();
+  const { messages, sendMessage } = useMessages(chatId);
   const list = useRef(null);
   useEffect(() => { markRead(chatId); }, [chatId]);
   useEffect(() => { if (messages.length) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
