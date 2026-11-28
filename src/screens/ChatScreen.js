@@ -9,11 +9,11 @@ import { withDateSeparators } from '../utils/messageTimeline';
 import { colors } from '../theme/colors';
 export default function ChatScreen({ route, navigation }) {
   const { chatId, name = 'Conversation' } = route.params || {};
-  const { markRead } = useChats();
+  const { markRead, clearActiveChat } = useChats();
   const { messages, sendMessage } = useMessages(chatId);
   const timeline = withDateSeparators(messages);
   const list = useRef(null);
-  useEffect(() => { markRead(chatId); }, [chatId]);
+  useEffect(() => { markRead(chatId); return () => clearActiveChat(chatId); }, [chatId]);
   useEffect(() => { if (messages.length) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
   return <SafeAreaView style={styles.safe}><KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}><View style={styles.header}><Pressable onPress={() => navigation.goBack()} accessibilityLabel="Back to messages"><Text style={styles.back}>‹</Text></Pressable><Avatar name={name} size={40}/><View style={styles.person}><Text style={styles.name}>{name}</Text><Text style={styles.presence}>Ping conversation</Text></View><Text style={styles.more}>•••</Text></View><FlatList ref={list} style={styles.list} contentContainerStyle={styles.listContent} data={timeline} keyExtractor={(item) => item.id} renderItem={({ item }) => item.type === 'date' ? <View style={styles.dateWrap}><Text style={styles.dateLabel}>{item.label}</Text></View> : <MessageBubble message={item.message}/>} showsVerticalScrollIndicator={false} ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>Say hello 👋</Text><Text style={styles.emptyText}>Start the conversation with {name.split(' ')[0]}.</Text></View>}/><MessageInput onSend={(text) => sendMessage(chatId, text)}/></KeyboardAvoidingView></SafeAreaView>;
 }
