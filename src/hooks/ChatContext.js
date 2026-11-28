@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useReducer, useState } from 'react';
+import React, { createContext, useEffect, useReducer, useRef, useState } from 'react';
 import { mockChats } from '../data/mockChats';
 import { chatReducer, initialChatState } from '../state/chatReducer';
 import { loadChats, saveChats } from '../storage/chatStorage';
@@ -7,9 +7,14 @@ export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
   const [activeChatId, setActiveChatId] = useState(null);
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
+  const writeQueue = useRef(Promise.resolve());
   const { chats, ready } = state;
   useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'missing'); }); return () => { active = false; }; }, []);
-  useEffect(() => { if (ready && persistenceEnabled) saveChats(chats); }, [chats, ready, persistenceEnabled]);
+  useEffect(() => {
+    if (!ready || !persistenceEnabled) return;
+    const snapshot = chats;
+    writeQueue.current = writeQueue.current.then(() => saveChats(snapshot)).catch(() => false);
+  }, [chats, ready, persistenceEnabled]);
   const markRead = (id) => { setActiveChatId(id); dispatch({ type: 'mark-read', chatId: id }); };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);
