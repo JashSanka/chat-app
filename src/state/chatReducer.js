@@ -25,6 +25,16 @@ export function chatReducer(state, action) {
           }
           : chat),
       };
+    case 'delete-message':
+      return {
+        ...state,
+        chats: state.chats.map((chat) => {
+          if (chat.id !== action.chatId) return chat;
+          const messages = chat.messages.filter((message) => message.id !== action.messageId);
+          const latest = messages[messages.length - 1];
+          return { ...chat, messages, updatedAt: latest?.createdAt || chat.updatedAt };
+        }),
+      };
     default:
       return state;
   }

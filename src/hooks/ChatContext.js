@@ -11,6 +11,7 @@ export function ChatProvider({ children }) {
   useEffect(() => { let active = true; AsyncStorage.getItem(STORAGE_KEY).then((raw) => { if (!active) return; if (raw) dispatch({ type: 'hydrate', chats: JSON.parse(raw) }); else dispatch({ type: 'ready' }); }).catch(() => { if (active) dispatch({ type: 'ready' }); }); return () => { active = false; }; }, []);
   useEffect(() => { if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(chats)).catch(() => {}); }, [chats, ready]);
   const markRead = (id) => { setActiveChatId(id); dispatch({ type: 'mark-read', chatId: id }); };
+  const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);
   const receiveMessage = (id, text) => {
     const normalizedText = typeof text === 'string' ? text.trim() : '';
@@ -31,5 +32,5 @@ export function ChatProvider({ children }) {
     }, 1800);
     return true;
   };
-  return <ChatContext.Provider value={{ chats, ready, markRead, clearActiveChat, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
+  return <ChatContext.Provider value={{ chats, ready, markRead, clearActiveChat, deleteMessage, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
 }
