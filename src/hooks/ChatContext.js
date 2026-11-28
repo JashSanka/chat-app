@@ -11,13 +11,16 @@ export function ChatProvider({ children }) {
   useEffect(() => { if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(chats)).catch(() => {}); }, [chats, ready]);
   const markRead = (id) => dispatch({ type: 'mark-read', chatId: id });
   const sendMessage = (id, text) => {
-    const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text, createdAt: new Date().toISOString() };
+    const normalizedText = typeof text === 'string' ? text.trim() : '';
+    if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
+    const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: normalizedText, createdAt: new Date().toISOString() };
     dispatch({ type: 'append-message', chatId: id, message });
     const replies = ['That sounds great!', 'Haha, absolutely 😊', 'I was just thinking the same thing!'];
     setTimeout(() => {
-      const reply = { id: `${Date.now()}-reply`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString() };
-      dispatch({ type: 'append-message', chatId: id, message: reply });
+      const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString() };
+      dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: false });
     }, 1800);
+    return true;
   };
   return <ChatContext.Provider value={{ chats, ready, markRead, sendMessage }}>{children}</ChatContext.Provider>;
 }
