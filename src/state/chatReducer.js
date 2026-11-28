@@ -1,6 +1,6 @@
-export const initialChatState = { chats: [], ready: false, typingByChat: {} };
+const initialChatState = { chats: [], ready: false, typingByChat: {} };
 
-export function chatReducer(state, action) {
+function chatReducer(state, action) {
   switch (action.type) {
     case 'hydrate':
       return { ...state, chats: action.chats, ready: true };
@@ -43,3 +43,5 @@ export function chatReducer(state, action) {
       return state;
   }
 }
+
+module.exports = { chatReducer, initialChatState };

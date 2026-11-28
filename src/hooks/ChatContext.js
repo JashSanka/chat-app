@@ -1,7 +1,9 @@
 import React, { createContext, useEffect, useReducer, useRef, useState } from 'react';
 import { mockChats } from '../data/mockChats';
-import { chatReducer, initialChatState } from '../state/chatReducer';
-import { loadChats, saveChats } from '../storage/chatStorage';
+import chatState from '../state/chatReducer';
+import chatStorage from '../storage/chatStorage';
+const { chatReducer, initialChatState } = chatState;
+const { loadChats, saveChats } = chatStorage;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });

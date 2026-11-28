@@ -1,6 +1,6 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+const AsyncStorage = require('@react-native-async-storage/async-storage').default;
 
-export const CHAT_STORAGE_KEY = '@ping/chats-v1';
+const CHAT_STORAGE_KEY = '@ping/chats-v1';
 
 function isValidChatList(value) {
   return Array.isArray(value) && value.every((chat) => chat && typeof chat.id === 'string'
@@ -10,22 +10,29 @@ function isValidChatList(value) {
       && typeof message.text === 'string' && Number.isFinite(new Date(message.createdAt).getTime())));
 }
 
-export async function loadChats() {
+async function loadChats(storage = AsyncStorage) {
+  let raw;
   try {
-    const raw = await AsyncStorage.getItem(CHAT_STORAGE_KEY);
-    if (raw === null) return { status: 'missing', chats: null };
-    const chats = JSON.parse(raw);
-    return isValidChatList(chats) ? { status: 'loaded', chats } : { status: 'corrupt', chats: null };
+    raw = await storage.getItem(CHAT_STORAGE_KEY);
   } catch (error) {
     return { status: 'unavailable', chats: null };
   }
+  if (raw === null) return { status: 'missing', chats: null };
+  try {
+    const chats = JSON.parse(raw);
+    return isValidChatList(chats) ? { status: 'loaded', chats } : { status: 'corrupt', chats: null };
+  } catch (error) {
+    return { status: 'corrupt', chats: null };
+  }
 }
 
-export async function saveChats(chats) {
+async function saveChats(chats, storage = AsyncStorage) {
   try {
-    await AsyncStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats));
+    await storage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats));
     return true;
   } catch (error) {
     return false;
   }
 }
+
+module.exports = { CHAT_STORAGE_KEY, loadChats, saveChats };
