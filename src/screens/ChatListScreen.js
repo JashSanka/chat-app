@@ -3,7 +3,7 @@ import { View, Text, FlatList, SafeAreaView, StyleSheet, ActivityIndicator } fro
 import ChatListItem from '../components/ChatListItem';
 import SearchBar from '../components/SearchBar';
 import EmptyState from '../components/EmptyState';
-import { useChats } from '../hooks/ChatContext';
+import useChats from '../hooks/useChats';
 import { colors } from '../theme/colors';
 export default function ChatListScreen({ navigation }) {
   const [query, setQuery] = useState('');

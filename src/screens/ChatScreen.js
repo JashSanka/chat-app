@@ -3,7 +3,7 @@ import { View, Text, FlatList, Pressable, SafeAreaView, StyleSheet, KeyboardAvoi
 import Avatar from '../components/Avatar';
 import MessageBubble from '../components/MessageBubble';
 import MessageInput from '../components/MessageInput';
-import { useChats } from '../hooks/ChatContext';
+import useChats from '../hooks/useChats';
 import { colors } from '../theme/colors';
 export default function ChatScreen({ route, navigation }) {
   const { chatId, name = 'Conversation' } = route.params || {};
