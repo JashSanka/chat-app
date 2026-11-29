@@ -22,7 +22,7 @@ test('message normalization enforces the shared maximum length', () => {
 
 test('notification preferences fill missing or malformed values safely', () => {
   assert.deepEqual(normalizePreferences(null), DEFAULT_PREFERENCES);
-  assert.deepEqual(normalizePreferences({ messagePreviews: false }), { messagePreviews: false, sounds: true });
+  assert.deepEqual(normalizePreferences({ messagePreviews: false }), { messagePreviews: false, sounds: true, notificationsEnabled: false });
 });
 
 test('message input exposes an accessible label, hint, and shared character limit', () => {

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { mockChats } from '../data/mockChats';
 import chatState from '../state/chatReducer';
 import chatStorage from '../storage/chatStorage';
@@ -7,14 +8,18 @@ import messageText from '../utils/normalizeMessageText';
 import lifecycle from '../utils/appLifecycle';
 import sessionStorage from '../storage/sessionStorage';
 import messageLifecycle from '../utils/messageLifecycle';
+import { usePreferences } from './PreferencesContext';
+import notificationService from '../services/notificationService';
 const { chatReducer, initialChatState } = chatState;
 const { loadChats, saveChats } = chatStorage;
 const { normalizeMessageText } = messageText;
 const { observeAppState } = lifecycle;
 const { loadSession, saveSession } = sessionStorage;
 const { MESSAGE_STATUS, simulateDeliveryOutcome, canRetryMessage } = messageLifecycle;
+const { scheduleLocalMessageNotification } = notificationService;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
+  const { preferences } = usePreferences();
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
   const activeChatIdRef = useRef(null);
   const replyTimers = useRef(new Set());
@@ -90,6 +95,7 @@ export function ChatProvider({ children }) {
     if (!normalizedText || !chatsRef.current.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
     dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatIdRef.current !== id });
+    scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message, preferences });
     return true;
   };
   const scheduleReply = (id) => {
@@ -100,6 +106,7 @@ export function ChatProvider({ children }) {
       dispatch({ type: 'typing-change', chatId: id, delta: -1 });
       const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
       dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: activeChatIdRef.current !== id });
+      scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message: reply, preferences });
     }, 1200);
     replyTimers.current.add(timer);
   };
