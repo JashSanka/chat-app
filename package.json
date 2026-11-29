@@ -9,7 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "check": "node scripts/check.js",
-    "test": "node scripts/check.js"
+    "test": "node --test scripts/tests/*.test.js && node scripts/check.js"
   },
   "dependencies": {
     "expo": "~54.0.0",
