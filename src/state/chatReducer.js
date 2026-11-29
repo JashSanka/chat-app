@@ -19,9 +19,11 @@ function chatReducer(state, action) {
         chats: state.chats.map((chat) => chat.id === action.chatId
           ? {
             ...chat,
-            messages: [...chat.messages, action.message].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
+            messages: chat.messages.some((message) => message.id === action.message.id)
+              ? chat.messages
+              : [...chat.messages, action.message].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
             updatedAt: action.message.createdAt,
-            unread: action.incrementUnread ? (chat.unread || 0) + 1 : chat.unread,
+            unread: action.incrementUnread && !chat.messages.some((message) => message.id === action.message.id) ? (chat.unread || 0) + 1 : chat.unread,
           }
           : chat),
       };

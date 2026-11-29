@@ -3,8 +3,9 @@ const AsyncStorage = require('@react-native-async-storage/async-storage').defaul
 const CHAT_STORAGE_KEY = '@ping/chats-v1';
 
 function isValidChatList(value) {
-  return Array.isArray(value) && value.every((chat) => chat && typeof chat.id === 'string'
-    && typeof chat.name === 'string' && Array.isArray(chat.messages)
+  return Array.isArray(value) && value.every((chat) => chat && typeof chat.id === 'string' && chat.id.trim().length > 0
+    && typeof chat.name === 'string' && chat.name.trim().length > 0 && Number.isFinite(chat.unread) && chat.unread >= 0
+    && Number.isFinite(new Date(chat.updatedAt).getTime()) && Array.isArray(chat.messages)
     && chat.messages.every((message) => message && typeof message.id === 'string'
       && (message.sender === 'me' || message.sender === 'them')
       && typeof message.text === 'string' && Number.isFinite(new Date(message.createdAt).getTime())));
