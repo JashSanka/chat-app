@@ -8,9 +8,12 @@ import useMessages from '../hooks/useMessages';
 import { useTheme } from '../hooks/ThemeContext';
 import { withDateSeparators } from '../utils/messageTimeline';
 import { colors } from '../theme/colors';
+import routeParams from '../navigation/routeParams';
 
 export default function ChatScreen({ route, navigation }) {
-  const { chatId, name: routeName = 'Conversation' } = route.params || {};
+  const routeDetails = routeParams.resolveConversationParams(route.params);
+  const chatId = routeDetails?.chatId;
+  const routeName = routeDetails?.name || 'Conversation';
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(), [theme]);
   const { markRead, clearActiveChat, clearConversation, ready } = useChats();
