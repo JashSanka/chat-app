@@ -8,7 +8,8 @@ function isValidChatList(value) {
     && Number.isFinite(new Date(chat.updatedAt).getTime()) && Array.isArray(chat.messages)
     && chat.messages.every((message) => message && typeof message.id === 'string'
       && (message.sender === 'me' || message.sender === 'them')
-      && typeof message.text === 'string' && Number.isFinite(new Date(message.createdAt).getTime())));
+      && typeof message.text === 'string' && (message.imageUri === undefined || typeof message.imageUri === 'string')
+      && Number.isFinite(new Date(message.createdAt).getTime())));
 }
 
 function normalizeChatList(value) {
@@ -22,12 +23,15 @@ function normalizeChatList(value) {
     const messages = candidate.messages.filter((message) => {
       if (!message || typeof message.id !== 'string' || !message.id || seenMessages.has(message.id)
         || (message.sender !== 'me' && message.sender !== 'them') || typeof message.text !== 'string'
+        || (message.imageUri !== undefined && typeof message.imageUri !== 'string')
         || !Number.isFinite(new Date(message.createdAt).getTime())) return false;
       seenMessages.add(message.id);
       return true;
     });
+    messages.sort((left, right) => new Date(left.createdAt) - new Date(right.createdAt) || left.id.localeCompare(right.id));
     const latest = messages.reduce((value, message) => !value || new Date(message.createdAt) > new Date(value) ? message.createdAt : value, null);
-    const updatedAt = Number.isFinite(new Date(candidate.updatedAt).getTime()) ? candidate.updatedAt : latest || new Date(0).toISOString();
+    const candidateUpdatedAt = Number.isFinite(new Date(candidate.updatedAt).getTime()) ? candidate.updatedAt : null;
+    const updatedAt = latest && (!candidateUpdatedAt || new Date(latest) > new Date(candidateUpdatedAt)) ? latest : candidateUpdatedAt || new Date(0).toISOString();
     chats.push({ ...candidate, name: candidate.name.trim(), messages, updatedAt, unread: Number.isFinite(candidate.unread) ? Math.max(0, Math.floor(candidate.unread)) : 0 });
   }
   return chats;
@@ -53,8 +57,12 @@ async function loadChats(storage = AsyncStorage) {
 }
 
 async function saveChats(chats, storage = AsyncStorage) {
+  if (!isValidChatList(chats)) return false;
+  let serialized;
   try {
-    await storage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chats));
+    serialized = JSON.stringify(chats);
+    if (typeof serialized !== 'string') return false;
+    await storage.setItem(CHAT_STORAGE_KEY, serialized);
     return true;
   } catch (error) {
     return false;

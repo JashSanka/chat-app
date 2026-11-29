@@ -9,6 +9,10 @@
     "ios": { "bundleIdentifier": "com.jashsanka.pingchat" },
     "android": { "package": "com.jashsanka.pingchat" },
     "splash": { "backgroundColor": "#F6F7FB" },
-    "assetBundlePatterns": ["**/*"]
+    "assetBundlePatterns": ["**/*"],
+    "plugins": [
+      ["expo-image-picker", { "photosPermission": "Ping uses your photo library so you can attach an image to a local conversation. Nothing is uploaded.", "cameraPermission": false, "microphonePermission": false }],
+      ["expo-notifications", { "defaultChannel": "messages", "color": "#6658D3" }]
+    ]
   }
 }

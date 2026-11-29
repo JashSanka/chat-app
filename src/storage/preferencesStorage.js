@@ -1,10 +1,10 @@
 const AsyncStorage = require('@react-native-async-storage/async-storage').default;
 const PREFERENCES_STORAGE_KEY = '@ping/preferences-v1';
-const DEFAULT_PREFERENCES = Object.freeze({ messagePreviews: true, sounds: true });
+const DEFAULT_PREFERENCES = Object.freeze({ messagePreviews: true, sounds: true, notificationsEnabled: false });
 
 function normalizePreferences(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return { ...DEFAULT_PREFERENCES };
-  return { messagePreviews: value.messagePreviews !== false, sounds: value.sounds !== false };
+  return { messagePreviews: value.messagePreviews !== false, sounds: value.sounds !== false, notificationsEnabled: value.notificationsEnabled === true };
 }
 
 async function loadPreferences(storage = AsyncStorage) {
