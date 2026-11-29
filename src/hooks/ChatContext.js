@@ -6,16 +6,19 @@ import chatStorage from '../storage/chatStorage';
 import messageText from '../utils/normalizeMessageText';
 import lifecycle from '../utils/appLifecycle';
 import sessionStorage from '../storage/sessionStorage';
+import messageLifecycle from '../utils/messageLifecycle';
 const { chatReducer, initialChatState } = chatState;
 const { loadChats, saveChats } = chatStorage;
 const { normalizeMessageText } = messageText;
 const { observeAppState } = lifecycle;
 const { loadSession, saveSession } = sessionStorage;
+const { MESSAGE_STATUS, simulateDeliveryOutcome } = messageLifecycle;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
   const activeChatIdRef = useRef(null);
   const replyTimers = useRef(new Set());
+  const deliveryTimers = useRef(new Map());
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const [sessionReady, setSessionReady] = useState(false);
   const [drafts, setDrafts] = useState({});
@@ -55,7 +58,12 @@ export function ChatProvider({ children }) {
       onResume: () => {},
     });
   }, [persistenceEnabled]);
-  useEffect(() => () => { replyTimers.current.forEach(clearTimeout); replyTimers.current.clear(); }, []);
+  useEffect(() => () => {
+    replyTimers.current.forEach(clearTimeout);
+    replyTimers.current.clear();
+    deliveryTimers.current.forEach(clearTimeout);
+    deliveryTimers.current.clear();
+  }, []);
   const persistSession = (next) => {
     sessionRef.current = next;
     setDrafts(next.drafts);
@@ -80,25 +88,39 @@ export function ChatProvider({ children }) {
   const receiveMessage = (id, text) => {
     const normalizedText = normalizeMessageText(text);
     if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
-    const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString() };
+    const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
     dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatIdRef.current !== id });
     return true;
   };
-  const sendMessage = (id, text) => {
-    const normalizedText = normalizeMessageText(text);
-    if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
-    const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: normalizedText, createdAt: new Date().toISOString() };
-    dispatch({ type: 'append-message', chatId: id, message });
+  const scheduleReply = (id) => {
     dispatch({ type: 'typing-change', chatId: id, delta: 1 });
     const replies = ['That sounds great!', 'Haha, absolutely 😊', 'I was just thinking the same thing!'];
     const timer = setTimeout(() => {
       replyTimers.current.delete(timer);
       dispatch({ type: 'typing-change', chatId: id, delta: -1 });
-      const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString() };
+      const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
       dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: activeChatIdRef.current !== id });
-    }, 1800);
+    }, 1200);
     replyTimers.current.add(timer);
+  };
+  const scheduleDelivery = (chatId, messageId) => {
+    const key = `${chatId}:${messageId}`;
+    if (deliveryTimers.current.has(key)) return false;
+    const timer = setTimeout(() => {
+      deliveryTimers.current.delete(key);
+      const outcome = simulateDeliveryOutcome();
+      dispatch({ type: 'update-message-status', chatId, messageId, status: outcome });
+      if (outcome === MESSAGE_STATUS.SENT) scheduleReply(chatId);
+    }, 600);
+    deliveryTimers.current.set(key, timer);
     return true;
+  };
+  const sendMessage = (id, text) => {
+    const normalizedText = normalizeMessageText(text);
+    if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
+    const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: normalizedText, createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENDING };
+    dispatch({ type: 'append-message', chatId: id, message });
+    return scheduleDelivery(id, message.id);
   };
   return <ChatContext.Provider value={{ chats, ready: ready && sessionReady, typingByChat: state.typingByChat, drafts, lastOpenedChatId, updateDraft, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
 }

@@ -27,6 +27,16 @@ function chatReducer(state, action) {
           }
           : chat),
       };
+    case 'update-message-status':
+      return {
+        ...state,
+        chats: state.chats.map((chat) => chat.id !== action.chatId ? chat : {
+          ...chat,
+          messages: chat.messages.map((message) => message.id === action.messageId
+            ? { ...message, status: action.status }
+            : message),
+        }),
+      };
     case 'delete-message':
       return {
         ...state,
