@@ -10,6 +10,28 @@ function isValidChatList(value) {
       && typeof message.text === 'string' && Number.isFinite(new Date(message.createdAt).getTime())));
 }
 
+function normalizeChatList(value) {
+  if (!Array.isArray(value)) return [];
+  const seenChats = new Set();
+  const chats = [];
+  for (const candidate of value) {
+    if (!candidate || typeof candidate.id !== 'string' || !candidate.id.trim() || typeof candidate.name !== 'string' || !candidate.name.trim() || !Array.isArray(candidate.messages) || seenChats.has(candidate.id)) continue;
+    seenChats.add(candidate.id);
+    const seenMessages = new Set();
+    const messages = candidate.messages.filter((message) => {
+      if (!message || typeof message.id !== 'string' || !message.id || seenMessages.has(message.id)
+        || (message.sender !== 'me' && message.sender !== 'them') || typeof message.text !== 'string'
+        || !Number.isFinite(new Date(message.createdAt).getTime())) return false;
+      seenMessages.add(message.id);
+      return true;
+    });
+    const latest = messages.reduce((value, message) => !value || new Date(message.createdAt) > new Date(value) ? message.createdAt : value, null);
+    const updatedAt = Number.isFinite(new Date(candidate.updatedAt).getTime()) ? candidate.updatedAt : latest || new Date(0).toISOString();
+    chats.push({ ...candidate, name: candidate.name.trim(), messages, updatedAt, unread: Number.isFinite(candidate.unread) ? Math.max(0, Math.floor(candidate.unread)) : 0 });
+  }
+  return chats;
+}
+
 async function loadChats(storage = AsyncStorage) {
   let raw;
   try {
@@ -20,7 +42,10 @@ async function loadChats(storage = AsyncStorage) {
   if (raw === null) return { status: 'missing', chats: null };
   try {
     const chats = JSON.parse(raw);
-    return isValidChatList(chats) ? { status: 'loaded', chats } : { status: 'corrupt', chats: null };
+    if (!Array.isArray(chats)) return { status: 'corrupt', chats: null };
+    const normalized = normalizeChatList(chats);
+    if (!normalized.length && chats.length) return { status: 'corrupt', chats: null };
+    return { status: isValidChatList(chats) ? 'loaded' : 'recovered', chats: normalized };
   } catch (error) {
     return { status: 'corrupt', chats: null };
   }
@@ -35,4 +60,4 @@ async function saveChats(chats, storage = AsyncStorage) {
   }
 }
 
-module.exports = { CHAT_STORAGE_KEY, loadChats, saveChats };
+module.exports = { CHAT_STORAGE_KEY, isValidChatList, normalizeChatList, loadChats, saveChats };

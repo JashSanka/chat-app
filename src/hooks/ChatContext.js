@@ -13,7 +13,7 @@ export function ChatProvider({ children }) {
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const writeQueue = useRef(Promise.resolve());
   const { chats, ready } = state;
-  useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'missing'); }); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded' || result.status === 'recovered') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'recovered' || result.status === 'missing'); }); return () => { active = false; }; }, []);
   useEffect(() => {
     if (!ready || !persistenceEnabled) return;
     const snapshot = chats;
