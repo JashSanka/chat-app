@@ -5,21 +5,40 @@ import chatState from '../state/chatReducer';
 import chatStorage from '../storage/chatStorage';
 import messageText from '../utils/normalizeMessageText';
 import lifecycle from '../utils/appLifecycle';
+import sessionStorage from '../storage/sessionStorage';
 const { chatReducer, initialChatState } = chatState;
 const { loadChats, saveChats } = chatStorage;
 const { normalizeMessageText } = messageText;
 const { observeAppState } = lifecycle;
+const { loadSession, saveSession } = sessionStorage;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
   const activeChatIdRef = useRef(null);
   const replyTimers = useRef(new Set());
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [drafts, setDrafts] = useState({});
+  const [lastOpenedChatId, setLastOpenedChatId] = useState(null);
   const writeQueue = useRef(Promise.resolve());
+  const sessionQueue = useRef(Promise.resolve());
+  const sessionRef = useRef({ drafts: {}, lastOpenedChatId: null });
   const { chats, ready } = state;
   const chatsRef = useRef(chats);
   chatsRef.current = chats;
-  useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded' || result.status === 'recovered') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'recovered' || result.status === 'missing'); }); return () => { active = false; }; }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadChats(), loadSession()]).then(([result, session]) => {
+      if (!active) return;
+      if (result.status === 'loaded' || result.status === 'recovered') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' });
+      setPersistenceEnabled(result.status === 'loaded' || result.status === 'recovered' || result.status === 'missing');
+      sessionRef.current = session;
+      setDrafts(session.drafts);
+      setLastOpenedChatId(session.lastOpenedChatId);
+      setSessionReady(true);
+    });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!ready || !persistenceEnabled) return;
     const snapshot = chats;
@@ -37,7 +56,24 @@ export function ChatProvider({ children }) {
     });
   }, [persistenceEnabled]);
   useEffect(() => () => { replyTimers.current.forEach(clearTimeout); replyTimers.current.clear(); }, []);
-  const markRead = (id) => { activeChatIdRef.current = id; dispatch({ type: 'mark-read', chatId: id }); };
+  const persistSession = (next) => {
+    sessionRef.current = next;
+    setDrafts(next.drafts);
+    setLastOpenedChatId(next.lastOpenedChatId);
+    sessionQueue.current = sessionQueue.current.then(() => saveSession(next)).catch(() => false);
+  };
+  const updateDraft = (id, text) => {
+    if (typeof id !== 'string' || !id || typeof text !== 'string') return;
+    const nextDrafts = { ...sessionRef.current.drafts };
+    if (text.trim()) nextDrafts[id] = text.slice(0, 2000);
+    else delete nextDrafts[id];
+    persistSession({ ...sessionRef.current, drafts: nextDrafts });
+  };
+  const markRead = (id) => {
+    activeChatIdRef.current = id;
+    dispatch({ type: 'mark-read', chatId: id });
+    if (sessionRef.current.lastOpenedChatId !== id) persistSession({ ...sessionRef.current, lastOpenedChatId: id });
+  };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearConversation = (chatId) => dispatch({ type: 'clear-conversation', chatId, clearedAt: new Date().toISOString() });
   const clearActiveChat = (id) => { if (activeChatIdRef.current === id) activeChatIdRef.current = null; };
@@ -64,5 +100,5 @@ export function ChatProvider({ children }) {
     replyTimers.current.add(timer);
     return true;
   };
-  return <ChatContext.Provider value={{ chats, ready, typingByChat: state.typingByChat, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
+  return <ChatContext.Provider value={{ chats, ready: ready && sessionReady, typingByChat: state.typingByChat, drafts, lastOpenedChatId, updateDraft, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
 }

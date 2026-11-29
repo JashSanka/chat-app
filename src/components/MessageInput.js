@@ -1,13 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, TextInput, Pressable, Text, StyleSheet } from 'react-native';
 import { colors } from '../theme/colors';
 import { useTheme } from '../hooks/ThemeContext';
 import { MAX_MESSAGE_LENGTH } from '../utils/normalizeMessageText';
-export default function MessageInput({ onSend }) {
+export default function MessageInput({ onSend, draft = '', onDraftChange }) {
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(), [theme]);
-  const [text, setText] = useState('');
-  const submit = () => { const value = text.trim(); if (!value) return; if (onSend(value) !== false) setText(''); };
+  const [text, setText] = useState(draft);
+  useEffect(() => { setText(draft); }, [draft]);
+  useEffect(() => {
+    if (!onDraftChange) return undefined;
+    const timer = setTimeout(() => onDraftChange(text), 300);
+    return () => clearTimeout(timer);
+  }, [text, onDraftChange]);
+  const submit = () => { const value = text.trim(); if (!value) return; if (onSend(value) !== false) { setText(''); onDraftChange?.(''); } };
   const canSend = Boolean(text.trim());
   return <View style={styles.wrap}><TextInput value={text} onChangeText={setText} placeholder="Write a message..." placeholderTextColor={colors.muted} multiline maxLength={MAX_MESSAGE_LENGTH} style={styles.input} accessibilityLabel="Message" accessibilityHint="Messages can contain up to 2000 characters"/><Pressable onPress={submit} disabled={!canSend} style={[styles.send, !canSend && styles.disabled]} accessibilityRole="button" accessibilityLabel="Send message"><Text style={styles.arrow}>↑</Text></Pressable></View>;
 }
