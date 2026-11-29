@@ -47,3 +47,12 @@ test('disabled, denied, duplicate, and unavailable notifications do not crash', 
   const broken = { async getPermissionsAsync() { throw new Error('native module unavailable'); } };
   assert.equal((await scheduleLocalMessageNotification({ ...payload, notifications: broken, preferences: { notificationsEnabled: true } })).status, 'error');
 });
+
+test('open conversations suppress local notifications without consuming the message id', async () => {
+  let schedules = 0;
+  const notifications = { async getPermissionsAsync() { return { granted: true }; }, async scheduleNotificationAsync() { schedules += 1; return 'n'; } };
+  const args = { notifications, chat: { id: 'maya', name: 'Maya' }, message: { id: 'active-1', text: 'Hello' }, preferences: { notificationsEnabled: true, messagePreviews: true }, suppressActive: true, activeChatId: 'maya' };
+  assert.equal((await scheduleLocalMessageNotification(args)).status, 'active-conversation');
+  assert.equal((await scheduleLocalMessageNotification({ ...args, activeChatId: null })).status, 'scheduled');
+  assert.equal(schedules, 1);
+});

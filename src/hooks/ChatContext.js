@@ -95,7 +95,7 @@ export function ChatProvider({ children }) {
     if (!normalizedText || !chatsRef.current.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
     dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatIdRef.current !== id });
-    scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message, preferences });
+    scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message, preferences, suppressActive: true, activeChatId: activeChatIdRef.current });
     return true;
   };
   const scheduleReply = (id) => {
@@ -106,7 +106,7 @@ export function ChatProvider({ children }) {
       dispatch({ type: 'typing-change', chatId: id, delta: -1 });
       const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENT };
       dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: activeChatIdRef.current !== id });
-      scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message: reply, preferences });
+      scheduleLocalMessageNotification({ notifications: Notifications, chat: chatsRef.current.find((chat) => chat.id === id), message: reply, preferences, suppressActive: true, activeChatId: activeChatIdRef.current });
     }, 1200);
     replyTimers.current.add(timer);
   };
