@@ -1,1 +1,5 @@
-export const colors = { background: '#F6F7FB', surface: '#FFFFFF', primary: '#6658D3', primarySoft: '#EEEAFE', text: '#202235', muted: '#85889A', border: '#ECECF2', incoming: '#FFFFFF', outgoing: '#6658D3', white: '#FFFFFF', success: '#42B883' };
+import { palettes } from './palettes';
+
+let activePalette = palettes.light;
+export function setActivePalette(theme) { activePalette = palettes[theme] || palettes.light; }
+export const colors = new Proxy({}, { get: (_, key) => activePalette[key] });
