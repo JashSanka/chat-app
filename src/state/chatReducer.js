@@ -13,20 +13,21 @@ function chatReducer(state, action) {
         ...state,
         chats: state.chats.map((chat) => chat.id === action.chatId ? { ...chat, unread: 0 } : chat),
       };
-    case 'append-message':
+    case 'append-message': {
+      const target = state.chats.find((chat) => chat.id === action.chatId);
+      if (!target || target.messages.some((message) => message.id === action.message.id)) return state;
       return {
         ...state,
         chats: state.chats.map((chat) => chat.id === action.chatId
           ? {
             ...chat,
-            messages: chat.messages.some((message) => message.id === action.message.id)
-              ? chat.messages
-              : [...chat.messages, action.message].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
+            messages: [...chat.messages, action.message].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)),
             updatedAt: action.message.createdAt,
-            unread: action.incrementUnread && !chat.messages.some((message) => message.id === action.message.id) ? (chat.unread || 0) + 1 : chat.unread,
+            unread: action.incrementUnread ? (chat.unread || 0) + 1 : chat.unread,
           }
           : chat),
       };
+    }
     case 'update-message-status':
       return {
         ...state,

@@ -9,4 +9,8 @@ function isMessageStatus(value) {
   return Object.values(MESSAGE_STATUS).includes(value);
 }
 
-module.exports = { MESSAGE_STATUS, FAILURE_RATE, simulateDeliveryOutcome, isMessageStatus };
+function canRetryMessage(message) {
+  return Boolean(message && message.sender === 'me' && message.status === MESSAGE_STATUS.FAILED);
+}
+
+module.exports = { MESSAGE_STATUS, FAILURE_RATE, simulateDeliveryOutcome, isMessageStatus, canRetryMessage };
