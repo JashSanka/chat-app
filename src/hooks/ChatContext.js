@@ -21,6 +21,7 @@ export function ChatProvider({ children }) {
   }, [chats, ready, persistenceEnabled]);
   const markRead = (id) => { setActiveChatId(id); dispatch({ type: 'mark-read', chatId: id }); };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
+  const clearConversation = (chatId) => dispatch({ type: 'clear-conversation', chatId, clearedAt: new Date().toISOString() });
   const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);
   const receiveMessage = (id, text) => {
     const normalizedText = normalizeMessageText(text);
@@ -43,5 +44,5 @@ export function ChatProvider({ children }) {
     }, 1800);
     return true;
   };
-  return <ChatContext.Provider value={{ chats, ready, typingByChat: state.typingByChat, markRead, clearActiveChat, deleteMessage, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
+  return <ChatContext.Provider value={{ chats, ready, typingByChat: state.typingByChat, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
 }

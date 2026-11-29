@@ -35,6 +35,13 @@ function chatReducer(state, action) {
           return { ...chat, messages, updatedAt: latest?.createdAt || chat.updatedAt };
         }),
       };
+    case 'clear-conversation':
+      return {
+        ...state,
+        chats: state.chats.map((chat) => chat.id === action.chatId
+          ? { ...chat, messages: [], unread: 0, updatedAt: action.clearedAt }
+          : chat),
+      };
     case 'typing-change': {
       const pending = Math.max(0, (state.typingByChat[action.chatId] || 0) + action.delta);
       return { ...state, typingByChat: { ...state.typingByChat, [action.chatId]: pending } };
