@@ -2,8 +2,10 @@ import React, { createContext, useEffect, useReducer, useRef, useState } from 'r
 import { mockChats } from '../data/mockChats';
 import chatState from '../state/chatReducer';
 import chatStorage from '../storage/chatStorage';
+import messageText from '../utils/normalizeMessageText';
 const { chatReducer, initialChatState } = chatState;
 const { loadChats, saveChats } = chatStorage;
+const { normalizeMessageText } = messageText;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
@@ -21,14 +23,14 @@ export function ChatProvider({ children }) {
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);
   const receiveMessage = (id, text) => {
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
+    const normalizedText = normalizeMessageText(text);
     if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString() };
     dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatId !== id });
     return true;
   };
   const sendMessage = (id, text) => {
-    const normalizedText = typeof text === 'string' ? text.trim() : '';
+    const normalizedText = normalizeMessageText(text);
     if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: normalizedText, createdAt: new Date().toISOString() };
     dispatch({ type: 'append-message', chatId: id, message });
