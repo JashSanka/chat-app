@@ -1,11 +1,14 @@
 import React, { createContext, useEffect, useReducer, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { mockChats } from '../data/mockChats';
 import chatState from '../state/chatReducer';
 import chatStorage from '../storage/chatStorage';
 import messageText from '../utils/normalizeMessageText';
+import lifecycle from '../utils/appLifecycle';
 const { chatReducer, initialChatState } = chatState;
 const { loadChats, saveChats } = chatStorage;
 const { normalizeMessageText } = messageText;
+const { observeAppState } = lifecycle;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
@@ -14,12 +17,25 @@ export function ChatProvider({ children }) {
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const writeQueue = useRef(Promise.resolve());
   const { chats, ready } = state;
+  const chatsRef = useRef(chats);
+  chatsRef.current = chats;
   useEffect(() => { let active = true; loadChats().then((result) => { if (!active) return; if (result.status === 'loaded' || result.status === 'recovered') dispatch({ type: 'hydrate', chats: result.chats }); else dispatch({ type: 'ready' }); setPersistenceEnabled(result.status === 'loaded' || result.status === 'recovered' || result.status === 'missing'); }); return () => { active = false; }; }, []);
   useEffect(() => {
     if (!ready || !persistenceEnabled) return;
     const snapshot = chats;
     writeQueue.current = writeQueue.current.then(() => saveChats(snapshot)).catch(() => false);
   }, [chats, ready, persistenceEnabled]);
+  useEffect(() => {
+    if (!persistenceEnabled) return undefined;
+    return observeAppState(AppState, {
+      onPause: () => {
+        const snapshot = chatsRef.current;
+        writeQueue.current = writeQueue.current.then(() => saveChats(snapshot)).catch(() => false);
+      },
+      // State is local and no external source can change while the app is away.
+      onResume: () => {},
+    });
+  }, [persistenceEnabled]);
   useEffect(() => () => { replyTimers.current.forEach(clearTimeout); replyTimers.current.clear(); }, []);
   const markRead = (id) => { activeChatIdRef.current = id; dispatch({ type: 'mark-read', chatId: id }); };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
