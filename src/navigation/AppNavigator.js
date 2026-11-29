@@ -7,10 +7,11 @@ import ProfileScreen from '../screens/ProfileScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { ThemeProvider, useTheme } from '../hooks/ThemeContext';
 import { View } from 'react-native';
+import { PreferencesProvider } from '../hooks/PreferencesContext';
 import { ChatProvider } from '../hooks/ChatContext';
 const Stack = createNativeStackNavigator();
 export default function AppNavigator() {
-  return <ThemeProvider><ChatProvider><ThemeHost /></ChatProvider></ThemeProvider>;
+  return <PreferencesProvider><ThemeProvider><ChatProvider><ThemeHost /></ChatProvider></ThemeProvider></PreferencesProvider>;
 }
 
 function ThemeHost() {
