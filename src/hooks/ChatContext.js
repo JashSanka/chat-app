@@ -58,6 +58,7 @@ export function ChatProvider({ children }) {
       onPause: () => {
         const snapshot = chatsRef.current;
         writeQueue.current = writeQueue.current.then(() => saveChats(snapshot)).catch(() => false);
+        if (sessionReady) sessionQueue.current = sessionQueue.current.then(() => saveSession(sessionRef.current)).catch(() => false);
       },
       // State is local and no external source can change while the app is away.
       onResume: () => {},
