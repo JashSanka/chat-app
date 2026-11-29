@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useReducer, useRef, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { mockChats } from '../data/mockChats';
 import chatState from '../state/chatReducer';
@@ -64,19 +64,19 @@ export function ChatProvider({ children }) {
     deliveryTimers.current.forEach(clearTimeout);
     deliveryTimers.current.clear();
   }, []);
-  const persistSession = (next) => {
+  const persistSession = useCallback((next) => {
     sessionRef.current = next;
     setDrafts(next.drafts);
     setLastOpenedChatId(next.lastOpenedChatId);
     sessionQueue.current = sessionQueue.current.then(() => saveSession(next)).catch(() => false);
-  };
-  const updateDraft = (id, text) => {
+  }, []);
+  const updateDraft = useCallback((id, text) => {
     if (typeof id !== 'string' || !id || typeof text !== 'string') return;
     const nextDrafts = { ...sessionRef.current.drafts };
     if (text.trim()) nextDrafts[id] = text.slice(0, 2000);
     else delete nextDrafts[id];
     persistSession({ ...sessionRef.current, drafts: nextDrafts });
-  };
+  }, [persistSession]);
   const markRead = (id) => {
     activeChatIdRef.current = id;
     dispatch({ type: 'mark-read', chatId: id });

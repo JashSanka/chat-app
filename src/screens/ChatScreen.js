@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { View, Text, FlatList, Pressable, SafeAreaView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import Avatar from '../components/Avatar';
 import MessageBubble from '../components/MessageBubble';
@@ -22,6 +22,8 @@ export default function ChatScreen({ route, navigation }) {
   const name = chat?.name || routeName;
   const timeline = useMemo(() => withDateSeparators(messages), [messages]);
   const list = useRef(null);
+  const nearBottom = useRef(true);
+  const handleDraftChange = useCallback((text) => updateDraft(chatId, text), [chatId, updateDraft]);
   const confirmClearConversation = () => Alert.alert('Clear conversation?', `All messages with ${name} will be removed.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Clear', style: 'destructive', onPress: () => clearConversation(chatId) }]);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export default function ChatScreen({ route, navigation }) {
     markRead(chatId);
     return () => clearActiveChat(chatId);
   }, [chatId, ready, chat?.id]);
-  useEffect(() => { if (messages.length) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
+  useEffect(() => { if (messages.length && nearBottom.current) list.current?.scrollToEnd({ animated: true }); }, [messages.length]);
 
   if (!ready) return <SafeAreaView style={[styles.safe, styles.loading]}><ActivityIndicator color={colors.primary}/><Text style={styles.emptyText}>Restoring conversation…</Text></SafeAreaView>;
   if (!chat) return <SafeAreaView style={styles.safe}><View style={styles.header}><Pressable onPress={() => navigation.goBack()} accessibilityLabel="Back to messages"><Text style={styles.back}>‹</Text></Pressable><Text style={styles.name}>Conversation unavailable</Text></View><View style={styles.invalid}><Text style={styles.emptyText}>This conversation could not be found.</Text><Pressable onPress={() => navigation.popToTop()}><Text style={styles.returnLink}>Return to messages</Text></Pressable></View></SafeAreaView>;
@@ -37,8 +39,8 @@ export default function ChatScreen({ route, navigation }) {
   return <SafeAreaView style={styles.safe}>
     <View style={styles.header}><Pressable onPress={() => navigation.goBack()} accessibilityLabel="Back to messages"><Text style={styles.back}>‹</Text></Pressable><Avatar name={name} size={40}/><View style={styles.person}><Text style={styles.name}>{name}</Text><Text style={styles.presence}>{typing ? 'typing…' : 'Local demo contact'}</Text></View><Pressable onPress={confirmClearConversation} accessibilityRole="button" accessibilityLabel="Clear conversation"><Text style={styles.menu}>•••</Text></Pressable></View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>
-      <FlatList ref={list} style={styles.list} contentContainerStyle={styles.listContent} data={timeline} keyExtractor={(item) => item.id} renderItem={({ item }) => item.type === 'date' ? <View style={styles.dateWrap}><Text style={styles.dateLabel}>{item.label}</Text></View> : <MessageBubble message={item.message} onDelete={() => deleteMessage(chatId, item.message.id)} onRetry={() => retryMessage(chatId, item.message.id)}/>} initialNumToRender={20} maxToRenderPerBatch={12} windowSize={7} updateCellsBatchingPeriod={40} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })} ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>Say hello 👋</Text><Text style={styles.emptyText}>Start the conversation with {name.split(' ')[0]}.</Text></View>}/>
-      <MessageInput draft={drafts[chatId] || ''} onDraftChange={(text) => updateDraft(chatId, text)} onSend={(text) => sendMessage(chatId, text)}/>
+      <FlatList ref={list} style={styles.list} contentContainerStyle={styles.listContent} data={timeline} keyExtractor={(item) => item.id} renderItem={({ item }) => item.type === 'date' ? <View style={styles.dateWrap}><Text style={styles.dateLabel}>{item.label}</Text></View> : <MessageBubble message={item.message} onDelete={() => deleteMessage(chatId, item.message.id)} onRetry={() => retryMessage(chatId, item.message.id)}/>} initialNumToRender={20} maxToRenderPerBatch={12} windowSize={7} updateCellsBatchingPeriod={40} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} scrollEventThrottle={16} onScroll={({ nativeEvent }) => { const remaining = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y; nearBottom.current = remaining < 120; }} onContentSizeChange={() => { if (nearBottom.current) list.current?.scrollToEnd({ animated: true }); }} ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>Say hello 👋</Text><Text style={styles.emptyText}>Start the conversation with {name.split(' ')[0]}.</Text></View>}/>
+      <MessageInput draft={drafts[chatId] || ''} onDraftChange={handleDraftChange} onSend={(text) => sendMessage(chatId, text)}/>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
