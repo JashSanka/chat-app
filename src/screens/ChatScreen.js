@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Text, FlatList, Pressable, SafeAreaView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, FlatList, Pressable, SafeAreaView, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator, Alert, Linking } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import Avatar from '../components/Avatar';
 import MessageBubble from '../components/MessageBubble';
 import MessageInput from '../components/MessageInput';
@@ -10,6 +11,7 @@ import { withDateSeparators } from '../utils/messageTimeline';
 import { colors } from '../theme/colors';
 import routeParams from '../navigation/routeParams';
 import { ROUTES } from '../navigation/routes';
+import { selectImage } from '../services/imagePicker';
 
 export default function ChatScreen({ route, navigation }) {
   const routeDetails = routeParams.resolveConversationParams(route.params);
@@ -23,8 +25,19 @@ export default function ChatScreen({ route, navigation }) {
   const timeline = useMemo(() => withDateSeparators(messages), [messages]);
   const list = useRef(null);
   const nearBottom = useRef(true);
+  const [selectedImage, setSelectedImage] = useState(null);
   const handleDraftChange = useCallback((text) => updateDraft(chatId, text), [chatId, updateDraft]);
   const confirmClearConversation = () => Alert.alert('Clear conversation?', `All messages with ${name} will be removed.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Clear', style: 'destructive', onPress: () => clearConversation(chatId) }]);
+  const handleAttachImage = () => Alert.alert('Choose a photo', 'Ping needs photo library access so you can attach an image to this local conversation. The image is not uploaded.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Continue', onPress: async () => {
+      const result = await selectImage(ImagePicker);
+      if (result.status === 'selected') setSelectedImage(result.asset);
+      else if (result.status === 'denied') Alert.alert('Photo access denied', 'Allow photo access in system settings to attach an image.');
+      else if (result.status === 'blocked') Alert.alert('Photo access is disabled', 'Enable photo access in system settings to attach an image.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Open Settings', onPress: () => Linking.openSettings().catch(() => {}) }]);
+      else if (result.status === 'error') Alert.alert('Could not open photos', 'Please try again.');
+    } },
+  ]);
 
   useEffect(() => {
     if (!ready || !chat) return undefined;
@@ -40,9 +53,10 @@ export default function ChatScreen({ route, navigation }) {
     <View style={styles.header}><Pressable onPress={() => navigation.goBack()} accessibilityLabel="Back to messages"><Text style={styles.back}>‹</Text></Pressable><Avatar name={name} size={40}/><View style={styles.person}><Text style={styles.name}>{name}</Text><Text style={styles.presence}>{typing ? 'typing…' : 'Local demo contact'}</Text></View><Pressable onPress={confirmClearConversation} accessibilityRole="button" accessibilityLabel="Clear conversation"><Text style={styles.menu}>•••</Text></Pressable></View>
     <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>
       <FlatList ref={list} style={styles.list} contentContainerStyle={styles.listContent} data={timeline} keyExtractor={(item) => item.id} renderItem={({ item }) => item.type === 'date' ? <View style={styles.dateWrap}><Text style={styles.dateLabel}>{item.label}</Text></View> : <MessageBubble message={item.message} onDelete={() => deleteMessage(chatId, item.message.id)} onRetry={() => retryMessage(chatId, item.message.id)}/>} initialNumToRender={20} maxToRenderPerBatch={12} windowSize={7} updateCellsBatchingPeriod={40} maintainVisibleContentPosition={{ minIndexForVisible: 0 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'} scrollEventThrottle={16} onScroll={({ nativeEvent }) => { const remaining = nativeEvent.contentSize.height - nativeEvent.layoutMeasurement.height - nativeEvent.contentOffset.y; nearBottom.current = remaining < 120; }} onContentSizeChange={() => { if (nearBottom.current) list.current?.scrollToEnd({ animated: true }); }} ListEmptyComponent={<View style={styles.empty}><Text style={styles.emptyTitle}>Say hello 👋</Text><Text style={styles.emptyText}>Start the conversation with {name.split(' ')[0]}.</Text></View>}/>
-      <MessageInput draft={drafts[chatId] || ''} onDraftChange={handleDraftChange} onSend={(text) => sendMessage(chatId, text)}/>
+      {selectedImage ? <View style={styles.attachmentNotice}><Text style={styles.attachmentText}>Photo selected. You can preview it before sending.</Text><Pressable onPress={() => setSelectedImage(null)} accessibilityRole="button" accessibilityLabel="Cancel photo selection"><Text style={styles.removeAttachment}>Cancel</Text></Pressable></View> : null}
+      <MessageInput onAttach={handleAttachImage} draft={drafts[chatId] || ''} onDraftChange={handleDraftChange} onSend={(text) => sendMessage(chatId, text)}/>
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
 
-const makeStyles = () => StyleSheet.create({ fill: { flex: 1 }, safe: { flex: 1, backgroundColor: colors.background }, header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, backgroundColor: colors.surface }, back: { fontSize: 34, color: colors.primary, width: 24, lineHeight: 38 }, person: { flex: 1 }, name: { fontWeight: '700', color: colors.text, fontSize: 16, flex: 1 }, presence: { fontSize: 12, color: colors.success, marginTop: 2 }, menu: { fontSize: 18, color: colors.muted, padding: 8 }, list: { flex: 1 }, listContent: { flexGrow: 1, justifyContent: 'flex-end', padding: 16 }, dateWrap: { alignItems: 'center', marginVertical: 10 }, dateLabel: { color: colors.muted, fontSize: 11, backgroundColor: colors.surface, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 }, empty: { flex: 1, alignItems: 'center', justifyContent: 'center' }, invalid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }, emptyTitle: { fontWeight: '700', fontSize: 18, color: colors.text, marginBottom: 7 }, emptyText: { color: colors.muted }, returnLink: { color: colors.primary, fontWeight: '700' }, loading: { alignItems: 'center', justifyContent: 'center', gap: 10 } });
+const makeStyles = () => StyleSheet.create({ fill: { flex: 1 }, safe: { flex: 1, backgroundColor: colors.background }, header: { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 12, backgroundColor: colors.surface }, back: { fontSize: 34, color: colors.primary, width: 24, lineHeight: 38 }, person: { flex: 1 }, name: { fontWeight: '700', color: colors.text, fontSize: 16, flex: 1 }, presence: { fontSize: 12, color: colors.success, marginTop: 2 }, menu: { fontSize: 18, color: colors.muted, padding: 8 }, list: { flex: 1 }, listContent: { flexGrow: 1, justifyContent: 'flex-end', padding: 16 }, dateWrap: { alignItems: 'center', marginVertical: 10 }, dateLabel: { color: colors.muted, fontSize: 11, backgroundColor: colors.surface, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 12 }, empty: { flex: 1, alignItems: 'center', justifyContent: 'center' }, invalid: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }, emptyTitle: { fontWeight: '700', fontSize: 18, color: colors.text, marginBottom: 7 }, emptyText: { color: colors.muted }, returnLink: { color: colors.primary, fontWeight: '700' }, attachmentNotice: { backgroundColor: colors.primarySoft, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, attachmentText: { color: colors.text, flex: 1, fontSize: 12 }, removeAttachment: { color: colors.primary, fontWeight: '700', paddingLeft: 12 }, loading: { alignItems: 'center', justifyContent: 'center', gap: 10 } });
