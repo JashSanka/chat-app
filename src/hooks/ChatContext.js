@@ -9,7 +9,8 @@ const { normalizeMessageText } = messageText;
 export const ChatContext = createContext(null);
 export function ChatProvider({ children }) {
   const [state, dispatch] = useReducer(chatReducer, { ...initialChatState, chats: mockChats });
-  const [activeChatId, setActiveChatId] = useState(null);
+  const activeChatIdRef = useRef(null);
+  const replyTimers = useRef(new Set());
   const [persistenceEnabled, setPersistenceEnabled] = useState(false);
   const writeQueue = useRef(Promise.resolve());
   const { chats, ready } = state;
@@ -19,15 +20,16 @@ export function ChatProvider({ children }) {
     const snapshot = chats;
     writeQueue.current = writeQueue.current.then(() => saveChats(snapshot)).catch(() => false);
   }, [chats, ready, persistenceEnabled]);
-  const markRead = (id) => { setActiveChatId(id); dispatch({ type: 'mark-read', chatId: id }); };
+  useEffect(() => () => { replyTimers.current.forEach(clearTimeout); replyTimers.current.clear(); }, []);
+  const markRead = (id) => { activeChatIdRef.current = id; dispatch({ type: 'mark-read', chatId: id }); };
   const deleteMessage = (chatId, messageId) => dispatch({ type: 'delete-message', chatId, messageId });
   const clearConversation = (chatId) => dispatch({ type: 'clear-conversation', chatId, clearedAt: new Date().toISOString() });
-  const clearActiveChat = (id) => setActiveChatId((current) => current === id ? null : current);
+  const clearActiveChat = (id) => { if (activeChatIdRef.current === id) activeChatIdRef.current = null; };
   const receiveMessage = (id, text) => {
     const normalizedText = normalizeMessageText(text);
     if (!normalizedText || !chats.some((chat) => chat.id === id)) return false;
     const message = { id: `${Date.now()}-incoming-${Math.random()}`, sender: 'them', text: normalizedText, createdAt: new Date().toISOString() };
-    dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatId !== id });
+    dispatch({ type: 'append-message', chatId: id, message, incrementUnread: activeChatIdRef.current !== id });
     return true;
   };
   const sendMessage = (id, text) => {
@@ -37,11 +39,13 @@ export function ChatProvider({ children }) {
     dispatch({ type: 'append-message', chatId: id, message });
     dispatch({ type: 'typing-change', chatId: id, delta: 1 });
     const replies = ['That sounds great!', 'Haha, absolutely 😊', 'I was just thinking the same thing!'];
-    setTimeout(() => {
+    const timer = setTimeout(() => {
+      replyTimers.current.delete(timer);
       dispatch({ type: 'typing-change', chatId: id, delta: -1 });
       const reply = { id: `${Date.now()}-reply-${Math.random()}`, sender: 'them', text: replies[Math.floor(Math.random() * replies.length)], createdAt: new Date().toISOString() };
-      dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: false });
+      dispatch({ type: 'append-message', chatId: id, message: reply, incrementUnread: activeChatIdRef.current !== id });
     }, 1800);
+    replyTimers.current.add(timer);
     return true;
   };
   return <ChatContext.Provider value={{ chats, ready, typingByChat: state.typingByChat, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage }}>{children}</ChatContext.Provider>;
