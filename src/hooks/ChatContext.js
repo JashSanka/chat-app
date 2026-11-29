@@ -131,5 +131,11 @@ export function ChatProvider({ children }) {
     dispatch({ type: 'append-message', chatId: id, message });
     return scheduleDelivery(id, message.id);
   };
-  return <ChatContext.Provider value={{ chats, ready: ready && sessionReady, typingByChat: state.typingByChat, drafts, lastOpenedChatId, updateDraft, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage, retryMessage }}>{children}</ChatContext.Provider>;
+  const sendAttachment = (id, media) => {
+    if (!media || typeof media.uri !== 'string' || !media.uri.startsWith('file://') || !chatsRef.current.some((chat) => chat.id === id)) return false;
+    const message = { id: `${Date.now()}-${Math.random()}`, sender: 'me', text: '', imageUri: media.uri, imageName: media.name || 'Photo', createdAt: new Date().toISOString(), status: MESSAGE_STATUS.SENDING };
+    dispatch({ type: 'append-message', chatId: id, message });
+    return scheduleDelivery(id, message.id);
+  };
+  return <ChatContext.Provider value={{ chats, ready: ready && sessionReady, typingByChat: state.typingByChat, drafts, lastOpenedChatId, updateDraft, markRead, clearActiveChat, deleteMessage, clearConversation, receiveMessage, sendMessage, sendAttachment, retryMessage }}>{children}</ChatContext.Provider>;
 }

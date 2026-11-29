@@ -8,7 +8,8 @@ function isValidChatList(value) {
     && Number.isFinite(new Date(chat.updatedAt).getTime()) && Array.isArray(chat.messages)
     && chat.messages.every((message) => message && typeof message.id === 'string'
       && (message.sender === 'me' || message.sender === 'them')
-      && typeof message.text === 'string' && Number.isFinite(new Date(message.createdAt).getTime())));
+      && typeof message.text === 'string' && (message.imageUri === undefined || typeof message.imageUri === 'string')
+      && Number.isFinite(new Date(message.createdAt).getTime())));
 }
 
 function normalizeChatList(value) {
@@ -22,6 +23,7 @@ function normalizeChatList(value) {
     const messages = candidate.messages.filter((message) => {
       if (!message || typeof message.id !== 'string' || !message.id || seenMessages.has(message.id)
         || (message.sender !== 'me' && message.sender !== 'them') || typeof message.text !== 'string'
+        || (message.imageUri !== undefined && typeof message.imageUri !== 'string')
         || !Number.isFinite(new Date(message.createdAt).getTime())) return false;
       seenMessages.add(message.id);
       return true;
