@@ -3,8 +3,11 @@
     "name": "Ping",
     "slug": "ping-chat",
     "version": "1.0.0",
+    "description": "A local-first one-to-one messaging demo built with React Native and Expo.",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "com.jashsanka.pingchat" },
+    "android": { "package": "com.jashsanka.pingchat" },
     "splash": { "backgroundColor": "#F6F7FB" },
     "assetBundlePatterns": ["**/*"]
   }
