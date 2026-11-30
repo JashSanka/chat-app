@@ -6,13 +6,37 @@
     "description": "A local-first one-to-one messaging demo built with React Native and Expo.",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "bundleIdentifier": "com.jashsanka.pingchat" },
-    "android": { "package": "com.jashsanka.pingchat" },
-    "splash": { "backgroundColor": "#F6F7FB" },
-    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "bundleIdentifier": "com.jashsanka.pingchat"
+    },
+    "android": {
+      "package": "com.jashsanka.pingchat"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "plugins": [
-      ["expo-image-picker", { "photosPermission": "Ping uses your photo library so you can attach an image to a local conversation. Nothing is uploaded.", "cameraPermission": false, "microphonePermission": false }],
-      ["expo-notifications", { "defaultChannel": "messages", "color": "#6658D3" }]
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Ping uses your photo library so you can attach an image to a local conversation. Nothing is uploaded.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "messages",
+          "color": "#6658D3"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F6F7FB"
+        }
+      ]
     ]
   }
 }
